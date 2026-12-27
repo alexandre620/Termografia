@@ -1,0 +1,9 @@
+{
+  "name": "Gestor de tecnico ARL CLIMA - Gestão Integrada",
+  "description": "Sistema completo de gestão para empresas de climatização e ar condicionado com controle de PMOC, OS, Financeiro e IA integrada.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "imports": {},
+  "majorCapabilities": []
+}

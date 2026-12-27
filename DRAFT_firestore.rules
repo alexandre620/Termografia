@@ -1,0 +1,172 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) { return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    // Auth context
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isEmployee() { 
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/systemUsers/$(request.auth.uid)) ||
+        request.auth.token.email == 'alexandre@arlwebdesign.com.br'
+      );
+    }
+    
+    // RBAC
+    function getUserRole() {
+      return get(/databases/$(database)/documents/systemUsers/$(request.auth.uid)).data.role;
+    }
+    function isAdmin() { 
+      return isSignedIn() && (
+        request.auth.token.email == 'alexandre@arlwebdesign.com.br' ||
+        (exists(/databases/$(database)/documents/systemUsers/$(request.auth.uid)) && getUserRole() == 'admin')
+      ); 
+    }
+    function isManager() { 
+      return isEmployee() && (isAdmin() || getUserRole() == 'manager'); 
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidClient(data) {
+      return data.keys().hasAll(['id', 'name']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 200;
+    }
+
+    function isValidEquipment(data) {
+      return data.keys().hasAll(['id', 'clientId', 'name']) &&
+             isValidId(data.clientId) && exists(/databases/$(database)/documents/clients/$(data.clientId)) &&
+             data.name is string && data.name.size() <= 200;
+    }
+
+    function isValidServiceOrder(data) {
+      return data.keys().hasAll(['id', 'clientId', 'equipmentId', 'status', 'type', 'openDate']) &&
+             isValidId(data.clientId) && exists(/databases/$(database)/documents/clients/$(data.clientId)) &&
+             isValidId(data.equipmentId) && exists(/databases/$(database)/documents/equipments/$(data.equipmentId)) &&
+             data.status in ['Aberta', 'Em Orçamento', 'Em Andamento', 'Aguardando Peças', 'Finalizada', 'Faturamento', 'Cancelada'] &&
+             data.type in ['Preventiva', 'Corretiva', 'Garantia', 'Orçamento', 'Instalação'];
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'title', 'message', 'type', 'read', 'date']) &&
+             data.title is string && data.title.size() <= 100 &&
+             data.message is string && data.message.size() <= 1000 &&
+             data.type in ['info', 'success', 'warning'];
+    }
+
+    function isValidFinancial(data) {
+      return data.keys().hasAll(['id', 'amount', 'type', 'status', 'date']) &&
+             data.amount is number && data.type in ['income', 'expense'] &&
+             data.status in ['paid', 'pending', 'late'];
+    }
+
+    // --- Match Blocks ---
+
+    match /clients/{clientId} {
+      allow read: if isEmployee();
+      allow create: if isManager() && isValidId(clientId) && isValidClient(incoming());
+      allow update: if isManager() && isValidClient(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'phone', 'address', 'document', 'zipCode', 'street', 'number', 'complement', 'neighborhood', 'city', 'state', 'signatureUrl'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /technicians/{techId} {
+      allow read: if isEmployee();
+      allow write: if isManager() && isValidId(techId);
+    }
+
+    match /equipments/{eqId} {
+      allow read: if isEmployee();
+      allow create: if isManager() && isValidId(eqId) && isValidEquipment(incoming());
+      allow update: if isManager() && isValidEquipment(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'brand', 'model', 'btu', 'serialNumber', 'installDate', 'nextMaintenanceDate', 'qrCodeUrl', 'pmocPlan'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /serviceOrders/{soId} {
+      allow read: if isEmployee();
+      allow create: if isEmployee() && isValidId(soId) && isValidServiceOrder(incoming());
+      allow update: if isEmployee() && isValidServiceOrder(incoming()) && (
+        (existing().status != 'Finalizada' && existing().status != 'Cancelada') || isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /checklistTemplates/{templateId} {
+      allow read: if isEmployee();
+      allow write: if isManager() && isValidId(templateId);
+    }
+
+    match /products/{productId} {
+      allow read: if isEmployee();
+      allow write: if isManager() && isValidId(productId);
+    }
+
+    match /services/{serviceId} {
+      allow read: if isEmployee();
+      allow write: if isManager() && isValidId(serviceId);
+    }
+
+    match /maintenancePlans/{planId} {
+      allow read: if isEmployee();
+      allow write: if isManager() && isValidId(planId);
+    }
+
+    match /maintenanceEvents/{eventId} {
+      allow read: if isEmployee();
+      allow write: if isManager() && isValidId(eventId);
+    }
+
+    match /contracts/{contractId} {
+      allow read: if isEmployee();
+      allow write: if isManager() && isValidId(contractId);
+    }
+
+    match /financialTransactions/{txId} {
+      allow read: if isManager();
+      allow write: if isManager() && isValidId(txId) && isValidFinancial(incoming());
+    }
+
+    match /invoices/{invId} {
+      allow read: if isManager();
+      allow write: if isManager() && isValidId(invId);
+    }
+
+    match /sales/{saleId} {
+      allow read: if isManager();
+      allow write: if isManager() && isValidId(saleId);
+    }
+
+    match /notifications/{notifId} {
+      allow read: if isEmployee() && (resource.data.targetUserId == request.auth.uid || isManager());
+      allow create: if isEmployee() && isValidId(notifId) && isValidNotification(incoming());
+      allow update: if isEmployee() && (isOwner(resource.data.targetUserId) || isManager()) && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isAdmin();
+    }
+
+    match /systemUsers/{userId} {
+      allow read: if isEmployee() && (isOwner(userId) || isManager());
+      allow create: if isAdmin() && isValidId(userId);
+      allow update: if (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'active', 'lastLogin', 'passwordHash'])) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{docId} {
+      allow read: if isEmployee();
+      allow write: if isAdmin();
+    }
+  }
+}

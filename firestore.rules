@@ -1,0 +1,160 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isMasterAdmin() { 
+      return request.auth != null && (
+        request.auth.uid == 'ohP34U5uOLcKX0HDkLDuV4KgbzB2' ||
+        (request.auth.token != null && (request.auth.token.get('email', '') == 'alexandre@arlwebdesign.com.br' || request.auth.token.get('email', '') == 'admin@arlclima.com.br' || request.auth.token.get('email', '') == 'lizar007@gmail.com'))
+      );
+    }
+    function isValidId(id) { return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    // Identity context
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    
+    // Master Overrides - Allow all to master admin
+    match /{document=**} {
+      allow read, write: if isMasterAdmin();
+    }
+
+    function isAdmin() { 
+      return isMasterAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/systemUsers/$(request.auth.uid)) && get(/databases/$(database)/documents/systemUsers/$(request.auth.uid)).data.role == 'admin'); 
+    }
+    function isManager() { 
+      return isMasterAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/systemUsers/$(request.auth.uid)) && (get(/databases/$(database)/documents/systemUsers/$(request.auth.uid)).data.role == 'admin' || get(/databases/$(database)/documents/systemUsers/$(request.auth.uid)).data.role == 'manager')); 
+    }
+    function isEmployee() { 
+      return isMasterAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/systemUsers/$(request.auth.uid)));
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidClient(data) {
+      return data.keys().hasAll(['id', 'name']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 200;
+    }
+
+    function isValidEquipment(data) {
+      return data.keys().hasAll(['id', 'clientId', 'name']) &&
+             isValidId(data.clientId) &&
+             data.name is string && data.name.size() <= 200;
+    }
+
+    function isValidServiceOrder(data) {
+      return data.keys().hasAll(['id', 'clientId', 'equipmentId', 'status', 'type', 'openDate']) &&
+             data.status in ['Aberta', 'Em Orçamento', 'Em Andamento', 'Aguardando Peças', 'Finalizada', 'Faturamento', 'Cancelada'] &&
+             data.type in ['Preventiva', 'Corretiva', 'Garantia', 'Orçamento', 'Instalação'];
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'title', 'message', 'type', 'read', 'date']) &&
+             data.title is string && data.title.size() <= 100 &&
+             data.message is string && data.message.size() <= 1000 &&
+             data.type in ['info', 'success', 'warning'];
+    }
+
+    function isValidFinancial(data) {
+      return data.keys().hasAll(['id', 'amount', 'type', 'status', 'date']) &&
+             data.amount is number && data.type in ['income', 'expense'] &&
+             data.status in ['paid', 'pending', 'late'];
+    }
+
+    // --- Match Blocks ---
+    match /clients/{clientId} {
+      allow read: if isMasterAdmin() || isEmployee(); 
+      allow create: if isManager() && isValidId(clientId) && isValidClient(incoming());
+      allow update: if isManager() && isValidClient(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /technicians/{techId} {
+      allow read: if isMasterAdmin() || isEmployee() || isAdmin() || isManager();
+      allow write: if isManager() || isMasterAdmin();
+    }
+
+    match /equipments/{eqId} {
+      allow read: if isMasterAdmin() || isEmployee();
+      allow create: if isManager() && isValidId(eqId) && isValidEquipment(incoming());
+      allow update: if isManager() && isValidEquipment(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /serviceOrders/{soId} {
+      allow read: if isMasterAdmin() || isEmployee();
+      allow create: if isEmployee() && isValidId(soId) && isValidServiceOrder(incoming());
+      allow update: if isEmployee() && isValidServiceOrder(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /checklistTemplates/{templateId} {
+      allow read: if isMasterAdmin() || isEmployee();
+      allow write: if isManager() && isValidId(templateId);
+    }
+
+    match /products/{productId} {
+      allow read: if isMasterAdmin() || isEmployee();
+      allow write: if isManager() && isValidId(productId);
+    }
+
+    match /services/{serviceId} {
+      allow read: if isMasterAdmin() || isEmployee();
+      allow write: if isManager() && isValidId(serviceId);
+    }
+
+    match /maintenancePlans/{planId} {
+      allow read: if isMasterAdmin() || isEmployee();
+      allow write: if isManager() && isValidId(planId);
+    }
+
+    match /maintenanceEvents/{eventId} {
+      allow read: if isMasterAdmin() || isEmployee();
+      allow write: if isManager() && isValidId(eventId);
+    }
+
+    match /contracts/{contractId} {
+      allow read: if isMasterAdmin() || isEmployee();
+      allow write: if isManager() && isValidId(contractId);
+    }
+
+    match /financialTransactions/{txId} {
+      allow read: if isManager();
+      allow write: if isManager() && isValidId(txId) && isValidFinancial(incoming());
+    }
+
+    match /invoices/{invId} {
+      allow read: if isManager();
+      allow write: if isManager() && isValidId(invId);
+    }
+
+    match /sales/{saleId} {
+      allow read: if isManager();
+      allow write: if isManager() && isValidId(saleId);
+    }
+
+    match /notifications/{notifId} {
+      allow read: if isSignedIn() && (isOwner(resource.data.targetUserId) || isManager());
+      allow create: if isEmployee() && isValidId(notifId) && isValidNotification(incoming());
+      allow update: if isSignedIn() && isOwner(resource.data.targetUserId);
+      allow delete: if isAdmin();
+    }
+
+    match /systemUsers/{userId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (isMasterAdmin() || isAdmin() || isOwner(userId));
+      allow update: if isSignedIn() && (isMasterAdmin() || isAdmin() || isOwner(userId));
+      allow delete: if isMasterAdmin() || isAdmin();
+    }
+
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin() || isMasterAdmin();
+    }
+  }
+}

@@ -1,0 +1,242 @@
+{
+  "entities": {
+    "Client": {
+      "title": "Client",
+      "description": "Customer information",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "document": { "type": "string" },
+        "zipCode": { "type": "string" },
+        "street": { "type": "string" },
+        "number": { "type": "string" },
+        "complement": { "type": "string" },
+        "neighborhood": { "type": "string" },
+        "city": { "type": "string" },
+        "state": { "type": "string" }
+      },
+      "required": ["id", "name"]
+    },
+    "Technician": {
+      "title": "Technician",
+      "description": "Technician personnel",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "specialty": { "type": "string" },
+        "phone": { "type": "string" },
+        "active": { "type": "boolean" },
+        "signatureUrl": { "type": "string" }
+      },
+      "required": ["id", "name"]
+    },
+    "Equipment": {
+      "title": "Equipment",
+      "description": "Air conditioning unit",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clientId": { "type": "string" },
+        "name": { "type": "string" },
+        "brand": { "type": "string" },
+        "model": { "type": "string" },
+        "btu": { "type": "number" },
+        "serialNumber": { "type": "string" },
+        "installDate": { "type": "string" },
+        "nextMaintenanceDate": { "type": "string" },
+        "qrCodeUrl": { "type": "string" }
+      },
+      "required": ["id", "clientId", "name"]
+    },
+    "ChecklistTemplate": {
+      "title": "Checklist Template",
+      "description": "Maintenance checklist definition",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "equipmentType": { "type": "string" },
+        "frequency": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": { "type": "object" }
+        }
+      },
+      "required": ["id", "name"]
+    },
+    "ServiceOrder": {
+      "title": "Service Order",
+      "description": "Maintenance or repair request",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clientId": { "type": "string" },
+        "equipmentId": { "type": "string" },
+        "technicianId": { "type": "string" },
+        "type": { "type": "string" },
+        "status": { "type": "string" },
+        "description": { "type": "string" },
+        "technicalReport": { "type": "string" },
+        "defectObs": { "type": "string" },
+        "generalObs": { "type": "string" },
+        "openDate": { "type": "string" },
+        "scheduledDate": { "type": "string" },
+        "closeDate": { "type": "string" },
+        "partsCost": { "type": "number" },
+        "laborCost": { "type": "number" },
+        "totalValue": { "type": "number" }
+      },
+      "required": ["id", "clientId", "equipmentId"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Inventoried part or unit",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "sku": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "purchasePrice": { "type": "number" },
+        "margin": { "type": "number" },
+        "stock": { "type": "number" },
+        "minStock": { "type": "number" }
+      }
+    },
+    "ServiceItem": {
+      "title": "Service Item",
+      "description": "Labor or service definition",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "unit": { "type": "string" }
+      }
+    },
+    "Notification": {
+        "title": "Notification",
+        "type": "object",
+        "properties": {
+            "id": { "type": "string" },
+            "title": { "type": "string" },
+            "message": { "type": "string" },
+            "type": { "type": "string" },
+            "read": { "type": "boolean" },
+            "date": { "type": "string" },
+            "targetUserId": { "type": "string" }
+        }
+    },
+    "MaintenancePlan": {
+      "title": "Maintenance Plan",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clientId": { "type": "string" },
+        "equipmentId": { "type": "string" },
+        "checklistTemplateId": { "type": "string" },
+        "startDate": { "type": "string" },
+        "active": { "type": "boolean" }
+      }
+    },
+    "MaintenanceEvent": {
+      "title": "Maintenance Event",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "planId": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "status": { "type": "string" },
+        "serviceOrderId": { "type": "string" }
+      }
+    },
+    "PmocContract": {
+      "title": "PMOC Contract",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clientId": { "type": "string" },
+        "contractNumber": { "type": "string" },
+        "status": { "type": "string" },
+        "monthlyValue": { "type": "number" }
+      }
+    },
+    "FinancialTransaction": {
+      "title": "Financial Transaction",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "amount": { "type": "number" },
+        "type": { "type": "string" },
+        "status": { "type": "string" }
+      }
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "number": { "type": "number" },
+        "issueDate": { "type": "string" },
+        "value": { "type": "number" },
+        "status": { "type": "string" }
+      }
+    },
+    "Sale": {
+      "title": "Sale",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "totalValue": { "type": "number" },
+        "status": { "type": "string" }
+      }
+    },
+    "SystemUser": {
+        "title": "System User",
+        "type": "object",
+        "properties": {
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "email": { "type": "string" },
+            "role": { "type": "string" },
+            "active": { "type": "boolean" },
+            "lastLogin": { "type": "string" },
+            "passwordHash": { "type": "string" }
+        }
+    },
+    "SystemSettings": {
+        "title": "System Settings",
+        "type": "object",
+        "properties": {
+            "companyName": { "type": "string" }
+        }
+    }
+  },
+  "firestore": {
+    "clients": { "schema": "Client", "description": "Client collection" },
+    "technicians": { "schema": "Technician", "description": "Technician collection" },
+    "equipments": { "schema": "Equipment", "description": "Equipment collection" },
+    "checklistTemplates": { "schema": "ChecklistTemplate", "description": "Checklist Templates" },
+    "serviceOrders": { "schema": "ServiceOrder", "description": "Service Orders" },
+    "products": { "schema": "Product", "description": "Products" },
+    "services": { "schema": "ServiceItem", "description": "Services" },
+    "notifications": { "schema": "Notification", "description": "Notifications" },
+    "maintenancePlans": { "schema": "MaintenancePlan", "description": "Maintenance Plans" },
+    "maintenanceEvents": { "schema": "MaintenanceEvent", "description": "Maintenance Events" },
+    "contracts": { "schema": "PmocContract", "description": "PMOC Contracts" },
+    "financialTransactions": { "schema": "FinancialTransaction", "description": "Financial Transactions" },
+    "invoices": { "schema": "Invoice", "description": "Invoices" },
+    "sales": { "schema": "Sale", "description": "Sales" },
+    "systemUsers": { "schema": "SystemUser", "description": "System Users" },
+    "settings": { "schema": "SystemSettings", "description": "System Settings doc" }
+  }
+}

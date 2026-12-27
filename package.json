@@ -1,0 +1,54 @@
+{
+  "name": "arl-clima-gestao-integrada",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "start": "node dist-server/server.js",
+    "build": "vite build && npm run build:server",
+    "build:server": "esbuild server.ts --bundle --platform=node --format=esm --outfile=dist-server/server.js --external:vite --external:express --external:googleapis --external:cookie-parser --external:@sendgrid/mail --external:@aws-sdk/client-sns --external:twilio",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@aws-sdk/client-sns": "^3.1041.0",
+    "@google/genai": "^1.30.0",
+    "@sendgrid/mail": "^8.1.6",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
+    "@types/react-google-recaptcha": "^2.1.9",
+    "cookie-parser": "^1.4.7",
+    "esbuild": "^0.28.0",
+    "exceljs": "^4.4.0",
+    "express": "^5.2.1",
+    "file-saver": "^2.0.5",
+    "firebase": "^12.12.1",
+    "google-auth-library": "^10.6.2",
+    "googleapis": "^171.4.0",
+    "html2pdf.js": "^0.14.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.7",
+    "lucide-react": "^1.14.0",
+    "motion": "^12.38.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-google-recaptcha": "^3.1.0",
+    "react-markdown": "^10.1.0",
+    "recharts": "^3.4.1",
+    "tsx": "^4.21.0",
+    "twilio": "^6.0.0"
+  },
+  "overrides": {
+    "uuid": ">=8.3.3",
+    "@fast-csv/format": ">=4.3.6",
+    "tmp": ">=0.2.5"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "@types/file-saver": "^2.0.7",
+    "@types/node": "^22.14.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.0.10"
+  }
+}
